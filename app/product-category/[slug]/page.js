@@ -18,6 +18,20 @@ const SORT_MAP = {
   default: { createdAt: -1 },
 };
 
+export async function generateMetadata({ params }) {
+  const { slug } = await params;
+  await connectDB();
+  const category = await Category.findOne({ slug }).select("name").lean();
+  if (!category) return {};
+
+  return {
+    title: `${category.name} | Lute Diamonds`,
+    description: null,
+    keywords: [category.name],
+    alternates: { canonical: `/product-category/${category.slug || slug}` },
+  };
+}
+
 export default async function CategoryPage({ params, searchParams }) {
   const { slug } = await params;
   const sp = await searchParams;
@@ -58,7 +72,7 @@ export default async function CategoryPage({ params, searchParams }) {
 
       {category.image && (
         <div className="aspect-[3/1] relative rounded-lg overflow-hidden bg-gold-light mb-8">
-          <Image src={category.image} alt={category.name} fill sizes="100vw" className="object-cover" priority />
+          <Image src={category.image} alt={category.imageAlt || category.name} fill sizes="100vw" className="object-cover" priority />
         </div>
       )}
 
