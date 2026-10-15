@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useCartStore } from "@/store/useCartStore";
 import { formatZAR } from "@/lib/format";
+import { ZarChargeNote } from "./Price";
 import Breadcrumbs from "@/components/Breadcrumbs";
 
 const initialForm = {
@@ -147,6 +148,7 @@ export default function CheckoutClient() {
             <span>Total</span>
             <span className="font-serif text-lg">{formatZAR(total)}</span>
           </div>
+          <ZarChargeNote total={total} className="text-[12.5px] leading-snug text-[#8A8A8A]" />
         </div>
       </div>
 

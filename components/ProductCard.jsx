@@ -4,7 +4,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
-import { formatZAR } from "@/lib/format";
+import Price from "./Price";
 import { useCartStore } from "@/store/useCartStore";
 import { useWishlistStore } from "@/store/useWishlistStore";
 import StarRating from "./StarRating";
@@ -27,7 +27,7 @@ export default function ProductCard({ product, initialWishlisted = false }) {
     if (pending) return;
     setPending(true);
 
-    // optimistic update - pehle UI turant change karo
+    // optimistic update - change the UI immediately
     toggleWishlistStore(product._id);
 
     try {
@@ -68,17 +68,32 @@ export default function ProductCard({ product, initialWishlisted = false }) {
 
   return (
     <div className="group relative flex flex-col">
-      <div className="relative rounded-lg overflow-hidden">
+      <div className="group/media relative rounded-lg overflow-hidden">
         <Link href={`/product/${product.slug}`} className="block">
           <div className="aspect-[4/3] bg-gold-light relative">
             {product.images?.[0] ? (
-              <Image
-                src={product.images[0]}
-                alt={product.imagesAlt || product.name}
-                fill
-                sizes="(max-width: 760px) 50vw, 16vw"
-                className="object-cover"
-              />
+              <>
+                <Image
+                  src={product.images[0]}
+                  alt={product.imagesAlt || product.name}
+                  fill
+                  sizes="(max-width: 760px) 50vw, 16vw"
+                  className={`object-cover transition-opacity duration-500 ${
+                    product.images[1] ? "group-hover/media:opacity-0" : ""
+                  }`}
+                />
+                {/* second image on hover, back to the first on mouse out */}
+                {product.images[1] && (
+                  <Image
+                    src={product.images[1]}
+                    alt=""
+                    aria-hidden="true"
+                    fill
+                    sizes="(max-width: 760px) 50vw, 16vw"
+                    className="object-cover opacity-0 transition-opacity duration-500 group-hover/media:opacity-100"
+                  />
+                )}
+              </>
             ) : (
               <div className="w-full h-full flex items-center justify-center text-muted text-sm">No image</div>
             )}
@@ -121,7 +136,7 @@ export default function ProductCard({ product, initialWishlisted = false }) {
           {product.name}
         </Link>
         <StarRating value={product.ratingAvg} count={product.ratingCount} />
-        <span className="font-serif text-lg mt-1">{formatZAR(product.price)}</span>
+        <Price amount={product.price} className="font-serif text-lg mt-1" />
       </div>
     </div>
   );

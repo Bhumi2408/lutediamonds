@@ -6,8 +6,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCartStore } from "@/store/useCartStore";
 import { useWishlistStore } from "@/store/useWishlistStore";
 import { Sparkles } from "lucide-react";
+import LanguageSwitcher, { GoogleTranslateLoader } from "./LanguageSwitcher";
+import CurrencySwitcher, { CurrencyLoader } from "./CurrencySwitcher";
 
-/* 👇 apne assets ke path yahan change kar lena */
+/* 👇 change your asset paths here */
 const LOGO_SRC = "/logo.png";
 const MENU_PROMO_SRC = "/home/pendants-banner.png";
 
@@ -189,6 +191,8 @@ export default function Header() {
 
   return (
     <>
+      <GoogleTranslateLoader />
+      <CurrencyLoader />
       <header className="sticky top-0 z-50 bg-white">
         <style>{`
           @keyframes luteMarquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
@@ -199,7 +203,7 @@ export default function Header() {
           @media (prefers-reduced-motion: reduce) {
             .lute-marquee__track, .lute-mega { animation: none; }
           }
-          /* bottom nav ke liye mobile pe page ko jagah do */
+          /* leave room for the bottom nav on mobile */
           @media (max-width: 1023px) { body { padding-bottom: 68px; } }
         `}</style>
 
@@ -252,18 +256,21 @@ export default function Header() {
               )}
             </nav>
 
-            {/* left: burger (mobile) */}
-            <button
-              type="button"
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-label="Toggle menu"
-              aria-expanded={menuOpen}
-              className="flex h-9 w-9 shrink-0 items-center justify-center text-[#1B1B1B] lg:hidden"
-            >
-              <svg {...iconProps} className="h-6 w-6">
-                {menuOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
-              </svg>
-            </button>
+            {/* left: burger + currency (mobile) */}
+            <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((v) => !v)}
+                aria-label="Toggle menu"
+                aria-expanded={menuOpen}
+                className="flex h-9 w-9 shrink-0 items-center justify-center text-[#1B1B1B]"
+              >
+                <svg {...iconProps} className="h-6 w-6">
+                  {menuOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+                </svg>
+              </button>
+              <CurrencySwitcher compact align="left" />
+            </div>
 
             {/* center: logo (truly centered) */}
             <Link
@@ -274,8 +281,11 @@ export default function Header() {
               <img src={LOGO_SRC} alt="Lute Diamonds" className="h-10 w-auto md:h-[60px]" />
             </Link>
 
-            {/* right: icons (desktop only — mobile pe bottom bar hai) */}
+            {/* right: icons (desktop only — mobile uses the bottom bar) */}
             <div className="hidden shrink-0 items-center gap-4 text-[#1B1B1B] lg:flex">
+              <CurrencySwitcher />
+              <LanguageSwitcher />
+
               <button
                 type="button"
                 onClick={() => setSearchOpen((v) => !v)}
@@ -314,15 +324,18 @@ export default function Header() {
               </Link>
             </div>
 
-            {/* mobile: sirf search right me */}
-            <button
-              type="button"
-              onClick={() => setSearchOpen((v) => !v)}
-              aria-label="Search"
-              className="h-9 w-9 shrink-0 text-[#1B1B1B] lg:hidden"
-            >
-              <SearchIcon className="mx-auto h-[22px] w-[22px]" />
-            </button>
+            {/* mobile: language + search on the right */}
+            <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
+              <LanguageSwitcher compact />
+              <button
+                type="button"
+                onClick={() => setSearchOpen((v) => !v)}
+                aria-label="Search"
+                className="h-9 w-9 shrink-0 text-[#1B1B1B]"
+              >
+                <SearchIcon className="mx-auto h-[22px] w-[22px]" />
+              </button>
+            </div>
           </div>
 
           {/* ---------- mega dropdown ---------- */}

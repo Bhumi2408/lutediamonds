@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import { connectDB } from "@/lib/db";
 import Product from "@/models/Product";
+import { visible } from "@/lib/productVisibility";
 import Category from "@/models/Category";
 import ProductCard from "@/components/ProductCard";
 import Pagination from "@/components/Pagination";
@@ -21,14 +22,23 @@ const SORT_MAP = {
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   await connectDB();
-  const category = await Category.findOne({ slug }).select("name").lean();
+  const category = await Category.findOne({ slug })
+    .select("name slug description image metaTitle metaDescription keywords")
+    .lean();
   if (!category) return {};
 
+  // admin-set meta first, otherwise fall back to name/description
+  const title = category.metaTitle || `${category.name} | Lute Diamonds`;
+  const description = category.metaDescription || category.description?.slice(0, 160) || undefined;
+  const images = category.image ? [category.image] : undefined;
+
   return {
-    title: `${category.name} | Lute Diamonds`,
-    description: null,
-    keywords: [category.name],
-    alternates: { canonical: `/product-category/${category.slug || slug}` },
+    title,
+    description,
+    keywords: category.keywords?.length ? category.keywords : [category.name],
+    alternates: { canonical: `/product-category/${category.slug}` },
+    openGraph: { title, description, images, type: "website" },
+    twitter: { card: "summary_large_image", title, description, images },
   };
 }
 
@@ -44,7 +54,7 @@ export default async function CategoryPage({ params, searchParams }) {
   const category = await Category.findOne({ slug }).lean();
   if (!category) notFound();
 
-  const query = { category: category._id };
+  const query = visible({ category: category._id });
 
   const [rawItems, total] = await Promise.all([
     Product.find(query)

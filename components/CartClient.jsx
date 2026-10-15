@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useCartStore } from "@/store/useCartStore";
-import { formatZAR } from "@/lib/format";
+import Price, { CurrencyNote } from "./Price";
 import Breadcrumbs from "@/components/Breadcrumbs";
 
 export default function CartClient() {
@@ -56,7 +56,7 @@ export default function CartClient() {
                       <span className="hover:text-gold">{item.name}</span>
                     </Link>
                   </td>
-                  <td className="py-4">{formatZAR(item.price)}</td>
+                  <td className="py-4"><Price amount={item.price} /></td>
                   <td className="py-4">
                     <div className="flex items-center border border-border rounded w-fit">
                       <button
@@ -74,7 +74,7 @@ export default function CartClient() {
                       </button>
                     </div>
                   </td>
-                  <td className="py-4">{formatZAR(item.price * item.qty)}</td>
+                  <td className="py-4"><Price amount={item.price * item.qty} /></td>
                   <td className="py-4">
                     <button onClick={() => removeItem(item.productId)} className="text-muted hover:text-red-600">
                       Remove
@@ -89,16 +89,17 @@ export default function CartClient() {
             <h2 className="font-serif text-xl mb-4">Cart Totals</h2>
             <div className="flex justify-between text-sm py-2 border-b border-border">
               <span>Subtotal</span>
-              <span>{formatZAR(subtotal)}</span>
+              <span><Price amount={subtotal} /></span>
             </div>
             <div className="flex justify-between text-sm py-2 border-b border-border">
               <span>Shipping</span>
-              <span>{shippingFee === 0 ? "Free" : formatZAR(shippingFee)}</span>
+              <span>{shippingFee === 0 ? "Free" : <Price amount={shippingFee} />}</span>
             </div>
             <div className="flex justify-between font-medium py-3">
               <span>Total</span>
-              <span className="font-serif text-lg">{formatZAR(total)}</span>
+              <span className="font-serif text-lg"><Price amount={total} /></span>
             </div>
+            <CurrencyNote className="mt-1 text-[12.5px] leading-snug text-[#8A8A8A]" />
             <Link href="/checkout" className="btn-gold w-full text-center block py-3 rounded text-sm mt-4">
               Proceed to Checkout
             </Link>

@@ -5,7 +5,7 @@ import Product from "@/models/Product";
 import { getCurrentAdmin } from "@/lib/auth";
 import { sanitizeRichText } from "@/lib/sanitize";
 import { toApiError } from "@/lib/apiError";
-import { validateProduct } from "../route";
+import { validateProduct, cleanFaqs } from "../route";
 
 export async function GET(req, { params }) {
   try {
@@ -60,6 +60,7 @@ export async function PUT(req, { params }) {
 
     const update = { ...body };
     if (update.description !== undefined) update.description = sanitizeRichText(update.description);
+    if (update.faqs !== undefined) update.faqs = cleanFaqs(update.faqs);
 
     const product = await Product.findByIdAndUpdate(id, update, {
       new: true,

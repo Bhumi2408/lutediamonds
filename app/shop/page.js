@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { connectDB } from "@/lib/db";
 import Product from "@/models/Product";
+import { VISIBLE, visible } from "@/lib/productVisibility";
 import Category from "@/models/Category";
 import ProductCard from "@/components/ProductCard";
 import Pagination from "@/components/Pagination";
@@ -47,7 +48,7 @@ export default async function ShopPage({ searchParams }) {
 
   await connectDB();
 
-  const query = {};
+  const query = { ...VISIBLE };
   if (sp.category) query.category = sp.category;
   if (term) {
     const rx = { $regex: escapeRegex(term), $options: "i" };
@@ -68,7 +69,7 @@ export default async function ShopPage({ searchParams }) {
       .lean(),
     Product.countDocuments(query),
     Category.find().sort({ name: 1 }).lean(),
-    Product.find().sort({ createdAt: -1 }).limit(3).lean(),
+    Product.find(VISIBLE).sort({ createdAt: -1 }).limit(3).lean(),
   ]);
 
   const items = toPlain(rawItems);
@@ -76,7 +77,7 @@ export default async function ShopPage({ searchParams }) {
 
   // category-wise product counts
   const categoryCounts = await Promise.all(
-    categories.map((c) => Product.countDocuments({ category: c._id }))
+    categories.map((c) => Product.countDocuments(visible({ category: c._id })))
   );
 
   const wishlistIds = await getWishlistIds();

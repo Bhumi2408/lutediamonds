@@ -5,6 +5,7 @@ import Product from "@/models/Product";
 import { getCurrentAdmin } from "@/lib/auth";
 import { sanitizeRichText } from "@/lib/sanitize";
 import { toApiError } from "@/lib/apiError";
+import { VISIBLE } from "@/lib/productVisibility";
 
 const SORT_MAP = {
   "price-asc": { price: 1 },
@@ -28,7 +29,8 @@ export async function GET(req) {
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
     const limit = Math.min(48, Math.max(1, parseInt(searchParams.get("limit") || "16", 10) || 16));
 
-    const query = {};
+    // admins see everything, everyone else only published products
+    const query = (await getCurrentAdmin()) ? {} : { ...VISIBLE };
     if (category) query.category = category;
     if (search) query.name = { $regex: escapeRegex(search), $options: "i" };
     if (minPrice || maxPrice) {
@@ -52,6 +54,17 @@ export async function GET(req) {
     const { status, body } = toApiError(err);
     return NextResponse.json(body, { status });
   }
+}
+
+/* drop empty FAQ rows, keep plain text only */
+export function cleanFaqs(faqs) {
+  if (!Array.isArray(faqs)) return [];
+  return faqs
+    .map((f) => ({
+      question: String(f?.question || "").trim(),
+      answer: String(f?.answer || "").trim(),
+    }))
+    .filter((f) => f.question && f.answer);
 }
 
 /* ---------- shared validation ---------- */
@@ -118,7 +131,7 @@ export async function POST(req) {
       );
     }
 
-    // slug pehle se hai kya — Mongo error se pehle saaf message
+    // slug already taken? return a clear message before Mongo throws
     const exists = await Product.findOne({ slug: body.slug }).select("_id").lean();
     if (exists) {
       return NextResponse.json(
@@ -133,6 +146,7 @@ export async function POST(req) {
     const product = await Product.create({
       ...body,
       description: sanitizeRichText(body.description),
+      faqs: cleanFaqs(body.faqs),
     });
     return NextResponse.json(product, { status: 201 });
   } catch (err) {

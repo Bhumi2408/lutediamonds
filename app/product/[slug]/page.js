@@ -2,6 +2,7 @@
 import { notFound } from "next/navigation";
 import { connectDB } from "@/lib/db";
 import Product from "@/models/Product";
+import { visible } from "@/lib/productVisibility";
 import Review from "@/models/Review";
 import ProductCard from "@/components/ProductCard";
 import ProductGallery from "@/components/ProductGallery";
@@ -10,7 +11,7 @@ import SpecsTable from "@/components/SpecsTable";
 import StarRating from "@/components/StarRating";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import ReviewSection from "@/components/ReviewSection";
-import { formatZAR } from "@/lib/format";
+import Price, { CurrencyNote } from "@/components/Price";
 import { getWishlistIds } from "@/lib/wishlist";
 import { toPlain } from "@/lib/serialize";
 import { buildProductSchema } from "@/lib/schema";
@@ -93,7 +94,7 @@ export default async function ProductPage({ params }) {
   if (!rawProduct) notFound();
 
   const [rawRelated, rawReviews, wishlistIds] = await Promise.all([
-    Product.find({ category: rawProduct.category?._id, _id: { $ne: rawProduct._id } })
+    Product.find(visible({ category: rawProduct.category?._id, _id: { $ne: rawProduct._id } }))
       .limit(4)
       .lean(),
     Review.find({ product: rawProduct._id }).sort({ createdAt: -1 }).lean(),
@@ -111,13 +112,15 @@ export default async function ProductPage({ params }) {
   const inStock = product.stock > 0;
   const lowStock = inStock && product.stock <= 5;
   const eyebrow = product.collectionTag || product.category?.name;
-  const productSchema = buildProductSchema(product);
+  const productSchema = buildProductSchema(product, { reviews });
+  const faqs = (product.faqs || []).filter((f) => f.question && f.answer);
+  const hasSpecs = Object.values(product.specs || {}).some((v) => String(v || "").trim());
 
   return (
     <div className="pb-20">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema).replace(/</g, "\\u003c") }}
       />
 
       {/* ---------- main ---------- */}
@@ -154,12 +157,12 @@ export default async function ProductPage({ params }) {
           {/* price */}
           <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-2">
             <span className="text-[30px] font-medium tracking-[-0.01em] text-[#141414] sm:text-[34px]">
-              {formatZAR(product.price)}
+              <Price amount={product.price} />
             </span>
             {onSale && (
               <>
                 <span className="text-[16px] text-[#9A9A9A] line-through">
-                  {formatZAR(product.compareAtPrice)}
+                  <Price amount={product.compareAtPrice} />
                 </span>
                 <span className="rounded-full bg-[#F7F1E5] px-2.5 py-1 text-[11.5px] font-semibold uppercase tracking-[0.05em] text-[#8A6E1F]">
                   Save {discount}%
@@ -168,6 +171,7 @@ export default async function ProductPage({ params }) {
             )}
           </div>
           <p className="mt-1.5 text-[12.5px] text-[#9A9A9A]">Incl. VAT &middot; Free shipping</p>
+          <CurrencyNote className="mt-1 text-[12.5px] text-[#9A9A9A]" />
 
           <div className="mt-7 h-px w-full bg-black/[0.08]" />
 
@@ -198,33 +202,82 @@ export default async function ProductPage({ params }) {
           </ul>
 
           {/* specs */}
-          <div className="mt-8">
-            <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#8A8A8A]">
-              Specifications
-            </h2>
-            <div className="mt-4 overflow-hidden rounded-xl border border-black/[0.09]">
+          {hasSpecs && (
+            <div className="mt-9">
+              <div className="mb-4 flex items-center gap-3">
+                <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#8A8A8A]">
+                  Specifications
+                </h2>
+                <span className="h-px flex-1 bg-black/[0.08]" />
+              </div>
               <SpecsTable specs={product.specs} />
             </div>
-          </div>
+          )}
         </div>
       </div>
 
       {/* ---------- description ---------- */}
       {product.description && (
+        <section className="mt-20 bg-[#FAF8F4] py-14 sm:py-20">
+          <div className="container-lute grid gap-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-16">
+            <div className="lg:sticky lg:top-32 lg:self-start">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#BF9A3A]">
+                The Details
+              </span>
+              <h2 className="mt-3 text-[26px] font-medium leading-[1.15] tracking-[-0.01em] text-[#141414] sm:text-[32px]">
+                About this piece
+              </h2>
+              <span className="mt-5 block h-[2px] w-12 bg-[#BF9A3A]" />
+              {eyebrow && (
+                <p className="mt-5 text-[14px] leading-relaxed text-[#6B6B6B]">
+                  Part of our {eyebrow} collection.
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-2xl bg-white p-6 shadow-[0_20px_50px_-35px_rgba(0,0,0,0.25)] sm:p-10">
+              <div
+                className="rich-content max-w-[760px] text-[15.5px] leading-[1.85] text-[#4A4A4A] [&>*:first-child]:mt-0 [&_h2]:text-[#141414] [&_h3]:text-[#141414] [&_li]:marker:text-[#BF9A3A] [&_strong]:text-[#141414]"
+                dangerouslySetInnerHTML={{ __html: product.description }}
+              />
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ---------- FAQs ---------- */}
+      {faqs.length > 0 && (
         <section className="container-lute mt-20 border-t border-black/[0.08] pt-14">
-          <div
-            className="rich-content w-full text-[15px] leading-[1.8] text-[#4A4A4A]"
-            dangerouslySetInnerHTML={{ __html: product.description }}
-          />
+          <h2 className="text-[22px] font-medium tracking-[-0.01em] text-[#141414] sm:text-[28px]">
+            Frequently Asked Questions
+          </h2>
+          <div className="mt-7 divide-y divide-black/[0.08] rounded-2xl border border-black/[0.09]">
+            {faqs.map((f, i) => (
+              <details key={i} className="group px-5 py-4 sm:px-6" open={i === 0}>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15.5px] font-medium text-[#141414] [&::-webkit-details-marker]:hidden">
+                  {f.question}
+                  <span className="shrink-0 text-[20px] leading-none text-[#BF9A3A] transition-transform group-open:rotate-45">
+                    +
+                  </span>
+                </summary>
+                <p className="mt-3 whitespace-pre-line text-[15px] leading-[1.75] text-[#4A4A4A]">
+                  {f.answer}
+                </p>
+              </details>
+            ))}
+          </div>
         </section>
       )}
 
       {/* ---------- reviews ---------- */}
       <section className="container-lute mt-20 border-t border-black/[0.08] pt-14">
-        <h2 className="text-[22px] font-medium tracking-[-0.01em] text-[#141414] sm:text-[28px]">
-          Reviews
+        <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#BF9A3A]">
+          Customer Reviews
+        </span>
+        <h2 className="mt-3 text-[26px] font-medium tracking-[-0.01em] text-[#141414] sm:text-[32px]">
+          What our clients say
         </h2>
-        <div className="mt-7">
+        <div className="mt-9">
           <ReviewSection productId={product._id.toString()} reviews={reviews} />
         </div>
       </section>

@@ -30,13 +30,16 @@ export default function CategoryForm({ initialCategory }) {
     description: initialCategory?.description || "",
     image: initialCategory?.image || "",
     imageAlt: initialCategory?.imageAlt || "",
+    metaTitle: initialCategory?.metaTitle || "",
+    metaDescription: initialCategory?.metaDescription || "",
+    keywords: initialCategory?.keywords?.join(", ") || "",
   });
   const [slugTouched, setSlugTouched] = useState(isEdit);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  /* naya banate waqt name se slug apne aap */
+  /* auto-generate the slug from the name while creating */
   function updateName(value) {
     setForm((f) => ({
       ...f,
@@ -56,7 +59,13 @@ export default function CategoryForm({ initialCategory }) {
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          keywords: form.keywords
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean),
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not save category");
@@ -64,7 +73,16 @@ export default function CategoryForm({ initialCategory }) {
       if (isEdit) {
         router.push("/admin/categories");
       } else {
-        setForm({ name: "", slug: "", description: "", image: "", imageAlt: "" });
+        setForm({
+          name: "",
+          slug: "",
+          description: "",
+          image: "",
+          imageAlt: "",
+          metaTitle: "",
+          metaDescription: "",
+          keywords: "",
+        });
         setSlugTouched(false);
         setSaved(true);
         setTimeout(() => setSaved(false), 3000);
@@ -122,7 +140,7 @@ export default function CategoryForm({ initialCategory }) {
           <p className="mt-1.5 text-[12.5px] text-[#9A9A9A]">
             {isEdit
               ? "Careful — changing this breaks existing links."
-              : "Name se apne aap ban raha hai."}
+              : "Generated automatically from the name."}
           </p>
         </div>
 
@@ -156,6 +174,56 @@ export default function CategoryForm({ initialCategory }) {
           <p className="mt-1.5 text-[12.5px] text-[#9A9A9A]">
             Describes the image for search engines and screen readers.
           </p>
+        </div>
+
+        {/* ---------- SEO ---------- */}
+        <div className="space-y-5 border-t border-black/[0.08] pt-5">
+          <p className="text-[12.5px] font-semibold uppercase tracking-[0.1em] text-[#8A8A8A]">
+            SEO
+          </p>
+
+          <div>
+            <label className={labelClass}>Meta Title</label>
+            <input
+              value={form.metaTitle}
+              placeholder={form.name ? `${form.name} | Lute Diamonds` : "Page title for Google"}
+              onChange={(e) => setForm({ ...form, metaTitle: e.target.value })}
+              className={inputClass}
+            />
+            <p className="mt-1.5 text-[12.5px] text-[#9A9A9A]">
+              {form.metaTitle.length}/60 — leave blank to use the category name.
+            </p>
+          </div>
+
+          <div>
+            <label className={labelClass}>Meta Description</label>
+            <textarea
+              value={form.metaDescription}
+              onChange={(e) => setForm({ ...form, metaDescription: e.target.value })}
+              rows={3}
+              maxLength={160}
+              placeholder="Snippet shown in search results."
+              className={`${inputClass} resize-y`}
+            />
+            <p
+              className={`mt-1.5 text-right text-[12.5px] ${
+                form.metaDescription.length > 150 ? "text-amber-600" : "text-[#9A9A9A]"
+              }`}
+            >
+              {form.metaDescription.length}/160
+            </p>
+          </div>
+
+          <div>
+            <label className={labelClass}>Keywords</label>
+            <input
+              value={form.keywords}
+              placeholder="wedding rings, tanzanite rings, diamond bands"
+              onChange={(e) => setForm({ ...form, keywords: e.target.value })}
+              className={inputClass}
+            />
+            <p className="mt-1.5 text-[12.5px] text-[#9A9A9A]">Comma separated.</p>
+          </div>
         </div>
 
         {error && (

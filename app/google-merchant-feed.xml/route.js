@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import Product from "@/models/Product";
+import { VISIBLE } from "@/lib/productVisibility";
 
 // This feed is registered in Google Merchant Center against this exact
 // domain, so links inside it must use it regardless of what domain the app
@@ -79,7 +80,7 @@ function buildItemXml(product) {
 
 export async function GET() {
   await connectDB();
-  const products = await Product.find().populate("category", "name").lean();
+  const products = await Product.find(VISIBLE).populate("category", "name").lean();
 
   const itemsXml = products.map(buildItemXml).join("\n");
 

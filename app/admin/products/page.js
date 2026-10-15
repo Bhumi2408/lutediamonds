@@ -5,6 +5,7 @@ import { connectDB } from "@/lib/db";
 import Product from "@/models/Product";
 import { formatZAR } from "@/lib/format";
 import DeleteProductButton from "@/components/admin/DeleteProductButton";
+import { PublishToggle, DuplicateProductButton } from "@/components/admin/ProductPublishActions";
 
 const iconProps = {
   viewBox: "0 0 24 24",
@@ -177,9 +178,16 @@ export default async function AdminProductsPage({ searchParams }) {
                   >
                     Edit
                   </Link>
+                  <DuplicateProductButton
+                    id={p._id.toString()}
+                    className="rounded-lg border border-black/10 px-3 py-1.5 text-[13px] font-medium text-[#5A5A5A] transition-colors hover:border-[#BF9A3A] hover:text-[#BF9A3A]"
+                  />
                   <span className="ml-auto">
                     <DeleteProductButton id={p._id.toString()} />
                   </span>
+                </div>
+                <div className="mt-3">
+                  <PublishToggle id={p._id.toString()} published={p.published !== false} />
                 </div>
               </div>
             ))}
@@ -190,11 +198,11 @@ export default async function AdminProductsPage({ searchParams }) {
             <table className="w-full text-[14.5px]">
               <thead>
                 <tr className="bg-[#FAF8F4] text-left">
-                  {["Product", "Category", "Price", "Stock", "Actions"].map((h, i) => (
+                  {["Product", "Category", "Price", "Stock", "Status", "Actions"].map((h, i) => (
                     <th
                       key={h}
                       className={`px-5 py-3.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-[#8A8A8A] ${
-                        i === 4 ? "text-right" : ""
+                        i === 5 ? "text-right" : ""
                       }`}
                     >
                       {h}
@@ -232,6 +240,9 @@ export default async function AdminProductsPage({ searchParams }) {
                       </span>
                     </td>
                     <td className="px-5 py-4">
+                      <PublishToggle id={p._id.toString()} published={p.published !== false} />
+                    </td>
+                    <td className="px-5 py-4">
                       <div className="flex items-center justify-end gap-4">
                         {p.slug && (
                           <Link
@@ -249,6 +260,10 @@ export default async function AdminProductsPage({ searchParams }) {
                         >
                           Edit
                         </Link>
+                        <DuplicateProductButton
+                          id={p._id.toString()}
+                          className="font-medium text-[#5A5A5A] transition-colors hover:text-[#BF9A3A]"
+                        />
                         <DeleteProductButton id={p._id.toString()} />
                       </div>
                     </td>

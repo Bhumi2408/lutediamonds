@@ -13,6 +13,14 @@ const SpecsSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const FaqSchema = new mongoose.Schema(
+  {
+    question: { type: String, trim: true },
+    answer: { type: String, trim: true },
+  },
+  { _id: false }
+);
+
 const ProductSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
@@ -28,6 +36,9 @@ const ProductSchema = new mongoose.Schema(
     stock: { type: Number, default: 10 },
     collectionTag: { type: String, default: "" },
     featured: { type: Boolean, default: false },
+    // false = page opens only via its direct URL; hidden from listings, search and feed
+    published: { type: Boolean, default: true },
+    faqs: { type: [FaqSchema], default: [] },
     ratingAvg: { type: Number, default: 0 },
     ratingCount: { type: Number, default: 0 },
     metaTitle: { type: String, default: "" },
@@ -36,5 +47,11 @@ const ProductSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// In dev, hot reload keeps the old compiled model (and its old schema), which
+// silently drops newly added fields on save. Re-register it so schema changes apply.
+if (process.env.NODE_ENV !== "production" && mongoose.models.Product) {
+  mongoose.deleteModel("Product");
+}
 
 export default mongoose.models.Product || mongoose.model("Product", ProductSchema);

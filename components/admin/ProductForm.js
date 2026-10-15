@@ -112,6 +112,8 @@ export default function ProductForm({ categories, initialProduct }) {
     stock: initialProduct?.stock ?? 10,
     collectionTag: initialProduct?.collectionTag || "",
     featured: initialProduct?.featured || false,
+    published: initialProduct ? initialProduct.published !== false : true,
+    faqs: initialProduct?.faqs?.length ? initialProduct.faqs : [],
     metaTitle: initialProduct?.metaTitle || "",
     metaDescription: initialProduct?.metaDescription || "",
     keywords: initialProduct?.keywords?.join(", ") || "",
@@ -130,7 +132,7 @@ export default function ProductForm({ categories, initialProduct }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
-  /* edit karte hi us field ka error hata do */
+  /* clear a field's error as soon as it is edited */
   function clearFieldError(key) {
     setFieldErrors((fe) => {
       if (!fe[key]) return fe;
@@ -147,13 +149,25 @@ export default function ProductForm({ categories, initialProduct }) {
   function updateSpec(key, value) {
     setForm((f) => ({ ...f, specs: { ...f.specs, [key]: value } }));
   }
+  function updateFaq(index, key, value) {
+    setForm((f) => ({
+      ...f,
+      faqs: f.faqs.map((faq, i) => (i === index ? { ...faq, [key]: value } : faq)),
+    }));
+  }
+  function addFaq() {
+    setForm((f) => ({ ...f, faqs: [...f.faqs, { question: "", answer: "" }] }));
+  }
+  function removeFaq(index) {
+    setForm((f) => ({ ...f, faqs: f.faqs.filter((_, i) => i !== index) }));
+  }
   function updateName(value) {
     clearFieldError("name");
     if (!slugTouched) clearFieldError("slug");
     setForm((f) => ({ ...f, name: value, slug: slugTouched ? f.slug : slugify(value) }));
   }
 
-  /* pehle error tak scroll karo */
+  /* scroll to the first error */
   function scrollToFirstError() {
     setTimeout(() => {
       const el = document.querySelector("[data-field-error]");
@@ -161,7 +175,7 @@ export default function ProductForm({ categories, initialProduct }) {
     }, 50);
   }
 
-  /* server pe bhejne se pehle hi obvious cheezein pakad lo */
+  /* catch obvious mistakes before hitting the server */
   function validate() {
     const fe = {};
     if (!form.name.trim()) fe.name = "Name is required.";
@@ -210,7 +224,7 @@ export default function ProductForm({ categories, initialProduct }) {
       });
 
       if (!res.ok) {
-        // HTML error page aane pe bhi ye nahi tootega
+        // survives an HTML error page too
         const { error: message, fieldErrors: serverFields } = await readApiError(res);
         setFieldErrors(serverFields);
         setError(message);
@@ -329,7 +343,7 @@ export default function ProductForm({ categories, initialProduct }) {
                   <p className="mt-1.5 text-[12.5px] text-[#9A9A9A]">
                     {isEdit
                       ? "Careful — changing this breaks existing links."
-                      : "Name se apne aap ban raha hai."}
+                      : "Generated automatically from the name."}
                   </p>
                 )}
               </div>
@@ -374,7 +388,7 @@ export default function ProductForm({ categories, initialProduct }) {
             )}
           </Card>
 
-          <Card title="Images" description="Pehli image product card aur listings me dikhegi.">
+          <Card title="Images" description="The first image is shown on product cards and listings. The second appears on hover.">
             <MultiImageUploader values={form.images} onChange={(v) => update("images", v)} />
             <FieldError>{fieldErrors.images}</FieldError>
             <div className="mt-4">
@@ -407,6 +421,52 @@ export default function ProductForm({ categories, initialProduct }) {
               <TextField label="Certificate" value={form.specs.certificate} onChange={(v) => updateSpec("certificate", v)} />
             </div>
           </Card>
+
+          <Card
+            title="FAQs"
+            description="Shown on the product page and added to the FAQ schema for Google."
+          >
+            <div className="space-y-4">
+              {form.faqs.map((faq, i) => (
+                <div key={i} className="rounded-xl border border-black/10 bg-[#FCFAF6] p-4">
+                  <div className="mb-3 flex items-center justify-between">
+                    <span className="text-[12.5px] font-semibold uppercase tracking-[0.07em] text-[#8A8A8A]">
+                      FAQ {i + 1}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeFaq(i)}
+                      className="text-[13px] font-medium text-red-600 hover:text-red-800"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <div className="space-y-3">
+                    <input
+                      value={faq.question}
+                      onChange={(e) => updateFaq(i, "question", e.target.value)}
+                      placeholder="Question — e.g. Is this tanzanite certified?"
+                      className={inputClass}
+                    />
+                    <textarea
+                      value={faq.answer}
+                      onChange={(e) => updateFaq(i, "answer", e.target.value)}
+                      rows={3}
+                      placeholder="Answer"
+                      className={`${inputClass} resize-y`}
+                    />
+                  </div>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={addFaq}
+                className="w-full rounded-lg border border-dashed border-black/20 py-2.5 text-[14px] font-medium text-[#5A5A5A] transition-colors hover:border-[#BF9A3A] hover:text-[#BF9A3A]"
+              >
+                + Add FAQ
+              </button>
+            </div>
+          </Card>
         </div>
 
         {/* sidebar */}
@@ -424,6 +484,29 @@ export default function ProductForm({ categories, initialProduct }) {
                 <span>{error}</span>
               </div>
             )}
+            {/* published toggle */}
+            <label className="mb-4 flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-black/10 px-3.5 py-3">
+              <span>
+                <span className="block text-[14.5px] font-medium text-[#141414]">
+                  {form.published ? "Published" : "Unpublished"}
+                </span>
+                <span className="mt-0.5 block text-[12.5px] text-[#8A8A8A]">
+                  {form.published
+                    ? "Visible in shop, categories and search"
+                    : "Opens only via its direct URL"}
+                </span>
+              </span>
+              <span className="relative inline-flex shrink-0">
+                <input
+                  type="checkbox"
+                  checked={form.published}
+                  onChange={(e) => update("published", e.target.checked)}
+                  className="peer sr-only"
+                />
+                <span className="block h-6 w-11 rounded-full bg-black/15 transition-colors peer-checked:bg-emerald-500" />
+                <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
+              </span>
+            </label>
             <SaveButton />
           </Card>
 
@@ -545,7 +628,7 @@ export default function ProductForm({ categories, initialProduct }) {
         </aside>
       </div>
 
-      {/* mobile pe sidebar neeche hai, isliye ek aur save */}
+      {/* on mobile the sidebar sits below, so add a second save button */}
       <div className="mt-6 xl:hidden">
         {error && (
           <div

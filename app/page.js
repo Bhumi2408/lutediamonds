@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { connectDB } from "@/lib/db";
 import Product from "@/models/Product";
+import { VISIBLE, visible } from "@/lib/productVisibility";
 import Category from "@/models/Category";
 import ProductCard from "@/components/ProductCard";
 import { getWishlistIds } from "@/lib/wishlist";
@@ -32,8 +33,8 @@ export default async function HomePage() {
 
   const [categories, featured, latest] = await Promise.all([
     Category.find({ parent: null }).limit(4).lean(),
-    Product.find({ featured: true }).populate("category", "name slug").limit(8).lean(),
-    Product.find().sort({ createdAt: -1 }).populate("category", "name slug").limit(8).lean(),
+    Product.find(visible({ featured: true })).populate("category", "name slug").limit(8).lean(),
+    Product.find(VISIBLE).sort({ createdAt: -1 }).populate("category", "name slug").limit(8).lean(),
   ]);
 
   const wishlistIds = await getWishlistIds();
